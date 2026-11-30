@@ -1,0 +1,111 @@
+{
+  "name": "cindy-desktop-pet",
+  "version": "0.8.3",
+  "description": "Mascota de escritorio chibi para Windows / macOS: trabaja a la par de las tareas de IA, resumen de uso y de proyecto, panel de ánimo, se asoma por los cuatro bordes, chat con varios modelos, sincronización en ambos sentidos con Cindy (configuración y acciones) e integración MCP",
+  "author": "Cindy Desk Pet",
+  "desktopName": "cindy-desktop-pet.desktop",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64",
+    "dist:mac": "bash scripts/build-mac.sh",
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
+  },
+  "license": "MIT",
+  "build": {
+    "appId": "com.cindy.deskpet",
+    "productName": "Cindy桌宠",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "media.js",
+      "scripts/cindy-ui.ps1",
+      "scripts/cindy-ui-mac.js",
+      "scripts/cindy-ui-linux.py",
+      "ui-cards.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Cindy Mascota",
+      "uninstallDisplayName": "Cindy Mascota"
+    },
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSHumanReadableCopyright": "Cindy Mascota"
+      }
+    },
+    "linux": {
+      "syncDesktopName": true,
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "executableName": "cindy-desktop-pet",
+      "maintainer": "Cindy Desk Pet <noreply@example.com>",
+      "synopsis": "Cindy Mascota",
+      "desktop": {
+        "entry": {
+          "Name": "Cindy Mascota",
+          "Comment": "Mascota de escritorio chibi que trabaja a la par de las tareas de IA",
+          "StartupWMClass": "cindy-desktop-pet"
+        }
+      }
+    },
+    "protocols": [
+      {
+        "name": "Cindy Mascota",
+        "schemes": [
+          "cindy-pet"
+        ]
+      }
+    ],
+    "extraResources": [
+      {
+        "from": "integrations",
+        "to": "integrations",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^45.3.2",
+    "electron-builder": "^26.18.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mariontex/cindy-mascota-es.git"
+  }
+}

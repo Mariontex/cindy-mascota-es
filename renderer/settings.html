@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Configuración de la mascota</title>
+<style>
+body{font-family:"Microsoft YaHei",sans-serif;margin:0;padding:18px 22px;background:#16152a;color:#e8e8f4;font-size:14px}
+h2{margin:18px 0 8px;font-size:15px;color:#9aa6ff;border-bottom:1px solid #33325a;padding-bottom:4px}
+label{display:block;margin:8px 0 3px;color:#b8b8d0;font-size:12px}
+input,select,textarea{width:100%;padding:7px 9px;background:#0f0e20;color:#fff;border:1px solid #3d3c6e;border-radius:6px;font-family:inherit;font-size:13px}
+textarea{min-height:110px;resize:vertical}
+.row{display:flex;gap:10px}.row>div{flex:1}
+button{padding:7px 14px;border:none;border-radius:6px;background:#5b6cff;color:#fff;cursor:pointer;margin:8px 6px 0 0}
+button.gray{background:#3a3960}
+.chk{display:flex;align-items:center;gap:8px;margin:8px 0}.chk input{width:auto}
+.hint{font-size:12px;color:#8d8db0;margin-top:4px;line-height:1.6}
+code{background:#0f0e20;padding:1px 5px;border-radius:4px}
+#msg{color:#7fe3a0;margin-left:8px}
+</style></head><body>
+<h2>Origen de la charla</h2>
+<label>Qué modelo usa la mascota para charlar</label>
+<select id="backend"><option value="api">Tu propia API compatible con OpenAI (abajo)</option><option value="cindy">Modelo de Cindy (requiere instalar y activar el plugin «Cindy en tu escritorio» en Cindy)</option></select>
+<label>Dirección del relé de Cindy</label><input id="relayUrl" placeholder="http://127.0.0.1:47832">
+<h2>API del modelo de IA</h2>
+<div class="row"><div><label>Preajuste rápido</label><select id="preset"><option value="">(sin cambios)</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek</option><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="ollama">Ollama (local, sin Key)</option><option value="lmstudio">LM Studio (local)</option></select></div>
+<div><label>Tipo de API</label><select id="apiType"><option value="openai">Compatible con OpenAI (/chat/completions)</option><option value="anthropic">Anthropic (/v1/messages)</option><option value="gemini">Google Gemini</option></select></div></div>
+<label>Dirección de la API (Base URL)</label><input id="baseUrl" placeholder="https://api.openai.com/v1">
+<div class="row"><div><label>API Key</label><input id="apiKey" type="password"></div><div><label>Modelo predeterminado</label><input id="model" placeholder="gpt-4o-mini"></div></div>
+<div class="hint">El tipo compatible con OpenAI sirve para OpenAI, DeepSeek, Qwen (Tongyi), Kimi, OneAPI, Ollama, LM Studio, etc.; con una dirección local (localhost) podés dejar la Key vacía.</div>
+
+<h2>Personajes de IA (cada uno puede usar otro modelo)</h2>
+<label>Personaje actual</label><select id="roleSel"></select>
+<label>Nombre del personaje</label><input id="roleName">
+<label>Modelo de este personaje (vacío = modelo predeterminado)</label><input id="roleModel">
+<label>Prompt del personaje</label><textarea id="rolePrompt"></textarea>
+<button id="addRole" class="gray">＋ Nuevo personaje</button><button id="delRole" class="gray">Borrar personaje actual</button>
+
+<h2>Comportamiento de la mascota</h2>
+<div class="row"><div><label>Cómo querés que te llame</label><input id="userName"></div><div><label>Cada cuánto te cuida (minutos)</label><input id="care" type="number" min="5"></div></div>
+<div class="row"><div><label>Tamaño (0.5 – 1.4; también con la rueda del mouse sobre la mascota o clic derecho → Tamaño)</label><input id="scale" type="number" step="0.05" min="0.5" max="1.4"></div><div></div></div>
+<div class="chk"><input id="walk" type="checkbox"><span>Dejar que camine sola por el fondo de la pantalla</span></div>
+<div class="chk"><input id="autoUpdate" type="checkbox"><span>Buscar versiones nuevas al iniciar (si hay una, la mascota te avisa y aparece una notificación)</span></div>
+<div class="row"><div><button id="checkNow" class="gray">Buscar actualizaciones ahora</button><span id="updMsg" style="margin-left:8px"></span></div><div></div></div>
+
+<h2>Cindy / integraciones externas (servicio local de avisos)</h2>
+<div class="row"><div><label>Puerto</label><input id="port" type="number"></div><div><label>Token (opcional)</label><input id="token"></div></div>
+<div class="hint">La mascota escucha en <code>127.0.0.1</code>. Por ejemplo, para que avise cuando Cindy termina una tarea:<br>
+<code>curl -X POST http://127.0.0.1:47831/event -d "{\"type\":\"task_done\",\"title\":\"Ordenar documentos\"}"</code><br>
+Para que diga lo que quieras: <code>/say</code>, con parámetros <code>{"text":"...","mood":"happy|shy|comfort|talk"}</code>. Si cambiás el puerto, se aplica al guardar.</div>
+
+<button id="save">Guardar</button><span id="msg"></span>
+<script src="settings.js"></script>
+</body></html>

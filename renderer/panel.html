@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Panel de la mascota</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<nav id="tabs">
+  <button data-tab="status">Estado</button>
+  <button data-tab="mood">Ánimo</button>
+  <button data-tab="work">Trabajo</button>
+  <button data-tab="focus">Foco</button>
+  <button data-tab="remind">Recordatorios</button>
+</nav>
+
+<section id="status" class="tab">
+  <div class="hero"><img id="avatar" alt=""><div>
+    <div class="name">Mascota　<span id="lv" class="badge"></span></div>
+    <div class="sub" id="days"></div>
+    <div class="sub" id="moodText"></div>
+  </div></div>
+  <div class="bar"><label>Ánimo <b id="moodV"></b></label><div class="track"><i id="moodBar"></i></div></div>
+  <div class="bar"><label>Energía <b id="energyV"></b></label><div class="track"><i id="energyBar" class="blue"></i></div></div>
+  <div class="bar"><label>Cariño <b id="affV"></b></label><div class="track"><i id="affBar" class="pink"></i></div></div>
+  <div class="grid">
+    <div class="card"><b id="sRua">0</b><span>Mimos</span></div>
+    <div class="card"><b id="sChat">0</b><span>Charlas</span></div>
+    <div class="card"><b id="sFocus">0</b><span>Sesiones de foco</span></div>
+    <div class="card"><b id="sStreak">0</b><span>Días seguidos registrando</span></div>
+  </div>
+  <div class="row">
+    <button data-do="drink">Darle algo calentito (+energía)</button>
+    <button data-do="cheer">Festejar juntos (+ánimo)</button>
+    <button data-do="praise">Felicitarla</button>
+    <button data-do="peek">Que se asome por el borde</button>
+  </div>
+</section>
+
+<section id="mood" class="tab">
+  <h3>¿Cómo te sentís hoy?</h3>
+  <div id="emojis">
+    <button data-v="5" title="Muy bien">😄</button><button data-v="4" title="Bien">🙂</button><button data-v="3" title="Más o menos">😐</button>
+    <button data-v="2" title="Medio bajoneado/a">😟</button><button data-v="1" title="Muy mal">😭</button>
+  </div>
+  <input id="note" placeholder="¿Querés anotar algo? (opcional)" maxlength="80">
+  <div class="row"><button id="saveMood" class="primary">Guardar</button><span id="moodMsg" class="sub"></span></div>
+  <h3>Últimos 14 días</h3>
+  <canvas id="chart" width="420" height="150"></canvas>
+  <div id="moodList"></div>
+</section>
+
+<section id="work" class="tab">
+  <h3>Estado de trabajo de la IA</h3>
+  <div class="hero"><div><div class="name" id="wState">Sin actividad</div><div class="sub" id="wDetail"></div></div></div>
+  <h3>Uso y presupuesto</h3>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr)">
+    <div class="card"><b id="wToday">—</b><span>Tokens de hoy</span></div>
+    <div class="card"><b id="wMonth">—</b><span>Tokens del mes</span></div>
+  </div>
+  <div class="bar"><label>Presupuesto de hoy restante <b id="wDV"></b></label><div class="track"><i id="wDB" class="blue"></i></div></div>
+  <div class="bar"><label>Presupuesto del mes restante <b id="wMV"></b></label><div class="track"><i id="wMB" class="pink"></i></div></div>
+  <div class="sub" id="wNote"></div>
+  <h3>Resumen del proyecto</h3>
+  <div id="wProject" class="sub">Cuando en la página «Cindy en tu escritorio» de Cindy toques «Trabajo → Elegir carpeta del proyecto», acá vas a ver el resumen.</div>
+  <p class="sub">El presupuesto, la carpeta del proyecto y el tablero de tareas se configuran en la página «Cindy en tu escritorio» de Cindy. Otras IA (Claude Code, Codex) también pueden hacer que la mascota trabaje a la par con los hooks de integrations.</p>
+</section>
+
+<section id="focus" class="tab">
+  <h3>Temporizador de foco</h3>
+  <div class="row center" id="presets">
+    <button data-m="25" data-b="5" class="on">25 / 5</button><button data-m="15" data-b="3">15 / 3</button><button data-m="50" data-b="10">50 / 10</button>
+  </div>
+  <div id="clock">25:00</div>
+  <div class="sub center" id="phase">Lista para empezar</div>
+  <div class="row center"><button id="fStart" class="primary">Empezar</button><button id="fPause">Pausar</button><button id="fReset">Reiniciar</button></div>
+  <p class="sub center">Cuando termina el foco, la mascota festeja y te recuerda descansar.</p>
+</section>
+
+<section id="remind" class="tab">
+  <h3>Agregar recordatorio</h3>
+  <input id="rText" placeholder="Qué recordarte, por ejemplo: tomar agua / reunión" maxlength="60">
+  <div class="row">
+    <select id="rMode"><option value="in">Dentro de X minutos</option><option value="at">A qué hora (hoy/todos los días)</option></select>
+    <input id="rIn" type="number" min="1" value="30" style="width:90px">
+    <input id="rAt" type="time" value="09:00" style="display:none">
+    <label class="inline"><input id="rDaily" type="checkbox"> Repetir todos los días</label>
+  </div>
+  <div class="row"><button id="rAdd" class="primary">Agregar</button></div>
+  <h3>Programados</h3>
+  <div id="rList"></div>
+</section>
+<script src="panel.js"></script>
+</body>
+</html>

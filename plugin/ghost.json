@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 3,
+  "minCindyVersion": "0.1.136",
+  "id": "mascota-en-tu-escritorio",
+  "name": "Cindy en tu escritorio",
+  "description": "Mascota chibi: charla con vos, sigue las tareas de Cindy, cuenta tokens y resume tu proyecto, y se sincroniza con la app de escritorio. Privacidad: solo al chatear se envía al modelo elegido el personaje, el chat reciente y el estado de Cindy; la carpeta se lee solo si la elegís.",
+  "whenToUse": "Usala para que la mascota hable, anuncie que terminó una tarea, haga una acción, dé ánimo, cambie de ropa o se muestre u oculte, o para ver el estado de la IA, el uso y presupuesto de hoy y el resumen del proyecto.",
+  "version": "0.8.3",
+  "icon": "assets/icon.png",
+  "readme": {
+    "en": "README.md",
+    "zh-CN": "README.zh-CN.md"
+  },
+  "kind": "chip",
+  "entry": "main.js",
+  "command": "mascota-escritorio",
+  "tools": [
+    {
+      "name": "pet_say",
+      "description": "Hace que la mascota diga una frase (para anunciar tareas terminadas, dar ánimo, recordar descansos, etc.). Por defecto se muestra a la vez en la página de la mascota en Cindy y en la app de escritorio.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Lo que va a decir la mascota; mejor corto (unas 30 palabras como mucho) y coloquial"
+          },
+          "mood": {
+            "type": "string",
+            "enum": [
+              "talk",
+              "happy",
+              "shy",
+              "comfort",
+              "cheer"
+            ],
+            "description": "Emoción/acción al hablar: talk normal, happy contenta, shy con vergüenza, comfort consolando, cheer festejando"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "both",
+              "view",
+              "desktop"
+            ],
+            "description": "Dónde se muestra: both en los dos lugares (por defecto), view solo en la página de Cindy, desktop solo en la app de escritorio"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "pet_outfit",
+      "description": "Cambia la ropa de la mascota.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "outfit": {
+            "type": "string",
+            "enum": [
+              "default",
+              "hoodie",
+              "gothic",
+              "pajama"
+            ],
+            "description": "default suéter predeterminado, hoodie buzo con orejitas de gato, gothic lolita gótica, pajama pijama de estrellas"
+          }
+        },
+        "required": [
+          "outfit"
+        ]
+      }
+    },
+    {
+      "name": "pet_action",
+      "description": "Hace que la mascota haga una acción (sentarse, estirarse, abrazar al gato negro, dormir echada, festejar, tomar algo calentito). Por defecto la hace a la vez en la página de Cindy y en la app de escritorio.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "sit",
+              "stretch",
+              "hug",
+              "lie",
+              "cheer",
+              "drink",
+              "music",
+              "video"
+            ],
+            "description": "sit sentarse, stretch estirarse, hug abrazar al gato negro, lie dormir echada, cheer festejar, drink tomar algo calentito, music escuchar música con auriculares, video ver videos en la tablet"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "both",
+              "view",
+              "desktop"
+            ],
+            "description": "both en los dos lugares (por defecto), view solo en la página de Cindy, desktop solo en la app de escritorio"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "pet_show",
+      "description": "Muestra u oculta la mascota de escritorio (la app de escritorio tiene que estar instalada y abierta o esperando en la bandeja del sistema).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "visible": {
+            "type": "boolean",
+            "description": "true la muestra (por defecto), false la oculta"
+          }
+        }
+      }
+    },
+    {
+      "name": "pet_dock",
+      "description": "Hace que la mascota de escritorio se asome por un borde de la pantalla (arriba/abajo/izquierda/derecha) o vuelva al escritorio (none). Solo funciona en la app de escritorio.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom",
+              "left",
+              "right",
+              "none"
+            ],
+            "description": "top borde de arriba, bottom borde de abajo, left borde izquierdo, right borde derecho, none volver al escritorio"
+          }
+        },
+        "required": [
+          "side"
+        ]
+      }
+    },
+    {
+      "name": "pet_status",
+      "description": "Verifica si la mascota de escritorio está en línea y si funciona el relé para que la app de escritorio charle con el modelo de Cindy.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "pet_work_status",
+      "description": "Muestra el estado de trabajo actual de Cindy (sin actividad/trabajando/pensando/esperando confirmación/error), los tokens usados hoy y en el mes, lo que queda estimado según el presupuesto, el resumen del proyecto y el estado de sus tareas.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "pet_set_budget",
+      "description": "Configura el presupuesto diario/mensual de tokens (0 lo borra; lo que no se pase queda igual), recalcula por separado el uso restante y el porcentaje a partir del registro original, y devuelve si el valor esperado coincide con el que se muestra.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "type": "number",
+            "description": "Presupuesto diario (tokens); 0 lo borra"
+          },
+          "monthly": {
+            "type": "number",
+            "description": "Presupuesto mensual (tokens); 0 lo borra"
+          }
+        }
+      }
+    },
+    {
+      "name": "pet_project_scan",
+      "description": "Vuelve a escanear la carpeta de proyecto que el usuario eligió en la página de la mascota y devuelve un resumen (lenguajes, cantidad de archivos, TODO, cambios recientes, rama de Git). Si nunca se eligió una, abre un selector de carpetas para que el usuario la elija.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ],
+  "cindy": {
+    "text": [
+      "oneshot"
+    ]
+  },
+  "mainView": {
+    "title": "Cindy en tu escritorio",
+    "icon": "message-circle",
+    "html": "main-view.html"
+  },
+  "node": {
+    "entry": "node/worker.cjs",
+    "protocol": "json-rpc-stdio",
+    "lifecycle": "on-demand",
+    "idleTimeoutSeconds": 3600
+  },
+  "subscribe": {
+    "topics": [
+      "turn",
+      "session",
+      "activity"
+    ]
+  },
+  "pick": true,
+  "fs": true,
+  "agent": {
+    "observe": true,
+    "companions": true,
+    "tasks": true,
+    "targets": true
+  },
+  "releaseNotes": "Primera versión en español (rioplatense) de la mascota de escritorio, basada en Cindy Desk Pet de byl132 (licencia MIT). Todos los textos, acciones y herramientas están traducidos y se conecta con la app de escritorio en español."
+}

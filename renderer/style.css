@@ -1,0 +1,74 @@
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+#stage { position: relative; width: 440px; height: 800px; }
+#sprite { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); pointer-events: none; image-rendering: auto; }
+#sprite.dock-l { left: 0; transform: none; }
+#sprite.dock-r { left: auto; right: 0; transform: scaleX(-1); }
+#sprite.flip { transform: translateX(-50%) scaleX(-1); }
+#sprite.bob { animation: bob .45s ease-in-out infinite alternate; }
+@keyframes bob { from { margin-bottom: 0; } to { margin-bottom: 3px; } }
+#sprite.breath { animation: breath 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes breath { 0%,100% { transform: translateX(-50%) scaleY(1); } 50% { transform: translateX(-50%) scaleY(1.012); } }
+
+.hidden { display: none !important; }
+#bubble {
+  position: absolute; left: 50%; transform: translateX(-50%); max-width: 300px; min-width: 60px;
+  padding: 10px 14px; background: #fffaf3; color: #2a2740; border: 2px solid #2a2740; border-radius: 16px;
+  font-size: 14px; line-height: 1.5; text-align: left; box-shadow: 0 3px 0 rgba(42,39,64,.25); cursor: pointer;
+  animation: pop .18s ease-out;
+}
+#bubble::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; background: #fffaf3;
+  border-right: 2px solid #2a2740; border-bottom: 2px solid #2a2740; transform: translateX(-50%) rotate(45deg); }
+@keyframes pop { from { opacity: 0; transform: translateX(-50%) scale(.85); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+
+#chat {
+  position: absolute; left: 10px; width: 420px; top: 8px; height: 250px; display: flex; flex-direction: column;
+  background: rgba(24, 22, 40, .92); color: #eee; border: 2px solid #5b6cff; border-radius: 14px; overflow: hidden;
+  backdrop-filter: blur(4px);
+}
+#chat-head { cursor: move; user-select: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 12px; background: rgba(91,108,255,.25); }
+#chat-head button { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; line-height: 1; }
+#log { flex: 1; overflow-y: auto; padding: 8px 10px; user-select: text; }
+.msg { margin: 5px 0; font-size: 13px; line-height: 1.5; padding: 6px 10px; border-radius: 10px; max-width: 88%; width: fit-content; word-break: break-word; }
+.msg.user { margin-left: auto; background: #5b6cff; color: #fff; }
+.msg.bot { background: #3a3658; }
+.msg.sys { background: transparent; color: #aaa; font-size: 12px; max-width: 100%; }
+#chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid rgba(255,255,255,.12); }
+#chat-input { flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid #5b6cff; background: #14122a; color: #fff; user-select: text; outline: none; }
+#chat-form button { padding: 0 14px; border: none; border-radius: 8px; background: #5b6cff; color: #fff; cursor: pointer; }
+
+#fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.heart { position: absolute; font-size: 22px; animation: rise 1.4s ease-out forwards; }
+@keyframes rise { from { opacity: 1; transform: translateY(0) scale(.7); } to { opacity: 0; transform: translateY(-90px) scale(1.2); } }
+
+#sprite.swing { transform-origin: 50% 0%; animation: swing .64s ease-in-out infinite alternate; }
+@keyframes swing { from { transform: translateX(-50%) rotate(-5deg); } to { transform: translateX(-50%) rotate(5deg); } }
+
+#sprite.dock-t { bottom: auto; top: 0; }
+#bubble.below::after { bottom: auto; top: -9px; transform: translateX(-50%) rotate(225deg); }
+
+.note { position: absolute; height: auto; pointer-events: none; will-change: transform, opacity; opacity: 0; animation: noteFloat var(--dur, 1.9s) ease-out forwards; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+@keyframes noteFloat {
+  0%   { opacity: 0; transform: translate(0, 8px) rotate(var(--r0, 10deg)) scale(.5); }
+  12%  { opacity: 1; transform: translate(calc(var(--dx, 20px) * .15), -10px) rotate(var(--r0, 10deg)) scale(1.05); }
+  35%  { transform: translate(calc(var(--dx, 20px) * .7), -42px) rotate(calc(var(--r0, 10deg) * -.7)) scale(1); }
+  60%  { transform: translate(calc(var(--dx, 20px) * -.3), -78px) rotate(calc(var(--r0, 10deg) * .8)) scale(.98); }
+  82%  { opacity: .9; transform: translate(calc(var(--dx, 20px) * .6), -108px) rotate(calc(var(--r0, 10deg) * -.5)) scale(.95); }
+  100% { opacity: 0; transform: translate(calc(var(--dx, 20px) * -.2), -135px) rotate(var(--r0, 10deg)) scale(.85); }
+}
+
+#ask { position: absolute; left: 50%; transform: translateX(-50%); width: 360px; max-height: 470px; overflow: auto; padding: 12px 14px;
+  background: #fffaf3; color: #2a2740; border: 2px solid #5b6cff; border-radius: 16px; font-size: 13px; line-height: 1.5; box-shadow: 0 3px 0 rgba(42,39,64,.25); animation: pop .18s ease-out; }
+#ask .a-who { font-weight: 700; color: #5b6cff; margin-bottom: 4px; }
+#ask .a-q { font-weight: 600; margin: 6px 0 4px; }
+#ask .a-body { white-space: pre-wrap; word-break: break-all; max-height: 150px; overflow: auto; background: rgba(42,39,64,.06); border-radius: 8px; padding: 6px 8px; margin: 4px 0; font-family: Consolas, monospace; font-size: 12px; }
+#ask .a-opts { display: flex; flex-direction: column; gap: 4px; }
+#ask button { text-align: left; cursor: pointer; font: inherit; color: inherit; background: #fff; border: 1.5px solid #2a2740; border-radius: 10px; padding: 5px 9px; }
+#ask button:hover { background: #eef0ff; }
+#ask button.on { background: #5b6cff; color: #fff; border-color: #5b6cff; }
+#ask button small { display: block; opacity: .7; font-size: 11px; }
+#ask .a-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+#ask .a-row button { text-align: center; }
+#ask .a-go { background: #5b6cff; color: #fff; border-color: #5b6cff; }
+#ask .a-go:disabled { opacity: .45; cursor: default; }
+#ask .a-n { font-size: 11px; opacity: .65; margin-top: 4px; }
