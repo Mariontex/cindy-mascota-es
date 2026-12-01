@@ -1,9 +1,9 @@
 # Desk Pet Link
 
-A chibi desktop-pet companion that lives inside Cindy, with an optional desktop edition.
+A desk-pet companion that lives inside Cindy and can also connect to the desktop edition when it is already running on your computer.
 
 ## In Cindy
-Open the "桌宠 / Desk Pet" page: the pet walks around, can be petted (rub its head), chats using your Cindy model, offers emotional support and gentle reminders, switches between 4 outfits and plays 6 actions in every outfit.
+Open the "桌宠 / Desk Pet" page: the pet walks around, can be petted (rub its head), chats using your Cindy model, offers emotional support and gentle reminders, switches outfits and plays actions in every outfit.
 
 ## Agent tools
 - `pet_say` – announce task results, encourage, remind to rest
@@ -16,8 +16,8 @@ Open the "桌宠 / Desk Pet" page: the pet walks around, can be petted (rub its 
 - `pet_project_scan` – re-scan the project folder you picked
 - `pet_status` – check whether the desktop edition and the chat relay are online
 
-## Desktop edition (optional, separate installer)
-A transparent always-on-top pet with a mood/energy system, panels (status, mood diary, focus timer, reminders), edge-peeking, being picked up and carried, tray icon and a Windows installer.
+## Desktop edition (optional)
+If the desktop edition is already running, the plugin connects to it locally: a transparent always-on-top pet with hyperrealistic, semi-realistic and chibi looks, lively animation (breathing, blinking, following the mouse, an 8-frame walk), a mood/energy system, panels, edge-peeking and a tray icon.
 - Right-click → "跟随 Cindy": the pet appears when Cindy is running and hides when it quits (add "开机自动启动" for a fully automatic experience).
 - Desktop settings → chat source → Cindy: the desktop pet chats through your Cindy model (keep the pet page open in Cindy).
 - This plugin forwards announcements, actions and outfit changes to it.
@@ -56,4 +56,4 @@ Manual actions (sit, stretch, hug the cat, cheer...), petting and sleep/wake are
 - The plugin talks only to `127.0.0.1` on your computer (ports 47831 for the desktop edition, 47832 for the relay). It has no plugin server of its own.
 
 **Desktop edition**
-- The plugin never downloads or installs the desktop edition. Install it yourself from the official page; the plugin only connects to it locally.
+- The plugin never downloads or installs anything. It only connects locally to a desktop edition that is already running.

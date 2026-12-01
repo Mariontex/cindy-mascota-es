@@ -31,7 +31,7 @@ node deskpet-cli.cjs say "你好" happy
 node deskpet-cli.cjs done "整理文档" 我的脚本
 node deskpet-cli.cjs fail "构建" CI
 node deskpet-cli.cjs action drink      # sit stretch hug lie cheer drink music video
-node deskpet-cli.cjs outfit hoodie     # default hoodie gothic pajama
+node deskpet-cli.cjs outfit hoodie     # hiperrealista realista default hoodie gothic pajama
 node deskpet-cli.cjs dock top          # top bottom left right none
 node deskpet-cli.cjs agent working 我的脚本    # 让桌宠进入工作姿势；done / error / waiting-input / idle 同理
 node deskpet-cli.cjs status

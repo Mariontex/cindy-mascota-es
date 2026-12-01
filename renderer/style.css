@@ -1,13 +1,15 @@
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
 #stage { position: relative; width: 440px; height: 800px; }
-#sprite { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); pointer-events: none; image-rendering: auto; }
-#sprite.dock-l { left: 0; transform: none; }
-#sprite.dock-r { left: auto; right: 0; transform: scaleX(-1); }
-#sprite.flip { transform: translateX(-50%) scaleX(-1); }
-#sprite.bob { animation: bob .45s ease-in-out infinite alternate; }
+#ghost { opacity: 0; visibility: hidden; }
+#ghost.fading { visibility: visible; transition: opacity .22s ease-out; }
+.spr { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); pointer-events: none; image-rendering: auto; }
+.spr.dock-l { left: 0; transform: none; }
+.spr.dock-r { left: auto; right: 0; transform: scaleX(-1); }
+.spr.flip { transform: translateX(-50%) scaleX(-1); }
+.spr.bob { animation: bob .45s ease-in-out infinite alternate; }
 @keyframes bob { from { margin-bottom: 0; } to { margin-bottom: 3px; } }
-#sprite.breath { animation: breath 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.spr.breath { animation: breath 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes breath { 0%,100% { transform: translateX(-50%) scaleY(1); } 50% { transform: translateX(-50%) scaleY(1.012); } }
 
 .hidden { display: none !important; }
@@ -41,10 +43,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: transparen
 .heart { position: absolute; font-size: 22px; animation: rise 1.4s ease-out forwards; }
 @keyframes rise { from { opacity: 1; transform: translateY(0) scale(.7); } to { opacity: 0; transform: translateY(-90px) scale(1.2); } }
 
-#sprite.swing { transform-origin: 50% 0%; animation: swing .64s ease-in-out infinite alternate; }
+.spr.swing { transform-origin: 50% 0%; animation: swing .64s ease-in-out infinite alternate; }
 @keyframes swing { from { transform: translateX(-50%) rotate(-5deg); } to { transform: translateX(-50%) rotate(5deg); } }
 
-#sprite.dock-t { bottom: auto; top: 0; }
+.spr.dock-t { bottom: auto; top: 0; }
 #bubble.below::after { bottom: auto; top: -9px; transform: translateX(-50%) rotate(225deg); }
 
 .note { position: absolute; height: auto; pointer-events: none; will-change: transform, opacity; opacity: 0; animation: noteFloat var(--dur, 1.9s) ease-out forwards; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }

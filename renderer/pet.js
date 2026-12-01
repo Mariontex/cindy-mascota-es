@@ -1,7 +1,9 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
-const sprite = $('#sprite'), bubble = $('#bubble'), chat = $('#chat'), logEl = $('#log'), fx = $('#fx');
-const WIN_W = 440, WIN_H = 800, BASE_H = 360;
+const sprite = $('#sprite'), ghost = $('#ghost'), bubble = $('#bubble'), chat = $('#chat'), logEl = $('#log'), fx = $('#fx');
+const WIN_W = 440, BASE_H = 360;
+let WIN_H = 800;                                  // 实际窗口高度由主进程按屏幕决定（矮屏幕上小于 800）
+function setWinH(h) { if (!h || h === WIN_H) return; WIN_H = h; $('#stage').style.height = h + 'px'; render(); }
 
 let cfg = null;
 let readyResolve; const whenReady = new Promise((r) => { readyResolve = r; });   // 素材加载完成前，外部事件（说话/工作状态/动作…）先排队
@@ -14,9 +16,16 @@ const WORK_FILES = ['work_type', 'work_read', 'work_think', 'work_wait', 'work_e
 const ACTION_FILES = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink'];
 const MEDIA_FILES = ['listen_music', 'watch_video'];      // 听音乐 / 看视频（缺素材时不报错，只是没有这个动作）
 const WALK_FILES = ['walk1', 'walk2', 'walk3', 'walk4'];
+const WALK8_OUTFITS = ['hiperrealista'];                  // 这些服装有 8 帧走路循环
+const walkNames = (o) => WALK8_OUTFITS.includes(o) ? ['walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6', 'walk7', 'walk8'] : WALK_FILES;
 const PEEK_FILES = ['peek_b_idle', 'peek_b_sleep', 'peek_b_happy', 'peek_s_idle', 'peek_s_sleep', 'peek_s_happy', 'peek_t_idle', 'peek_t_sleep', 'peek_t_happy'];
-const PEEK_K = 0.92;     // 趴边图相对站立图的大小系数
-const OUTFIT_NAMES = { default: 'el suéter de siempre', hoodie: 'el buzo con orejitas de gato', gothic: 'el vestido de lolita gótica', pajama: 'el pijama de estrellas' };
+const BLINK_FILES = ['idle', 'talk', 'happy', 'shy', 'comfort', 'sit', 'work_type', 'work_read', 'work_think', 'work_wait'].map(n => n + '_blink');   // 可选：闭眼帧，有就用来眨眼
+const PEEK_K = 0.92;
+// 走路节奏：写实比例腿长、步子大，要配合更快的移动和更慢的换帧，否则脚会在地上滑；bob = 跟步子同步的上下起伏（占身高比例）
+const WALK_TUNE = { realista: { speed: 0.24, frameMs: 250, bob: 0.012, idleScale: true }, hiperrealista: { speed: 0.25, frameMs: 130, bob: 0.012, idleScale: true } };
+const WALK_DEFAULT = { speed: 0.12, frameMs: 150, bob: 0, idleScale: false };
+const walkTune = () => WALK_TUNE[outfit] || WALK_DEFAULT;     // 趴边图相对站立图的大小系数
+const OUTFIT_NAMES = { hiperrealista: 'el vestido gótico, versión hiperrealista', realista: 'el vestido gótico, versión semirrealista', default: 'el suéter de siempre', hoodie: 'el buzo con orejitas de gato', gothic: 'el vestido de lolita gótica', pajama: 'el pijama de estrellas' };
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const now = () => performance.now();
@@ -70,14 +79,17 @@ async function loadImage(o, name, store) {
 async function loadOutfit(o) {
   if (sets[o]) return sets[o];
   const store = {};
-  const names = [...POSE_FILES, ...WALK_FILES, ...ACTION_FILES, ...WORK_FILES, 'held1', 'held2'];
+  const names = [...POSE_FILES, ...walkNames(o), ...ACTION_FILES, ...WORK_FILES, 'held1', 'held2'];
   await Promise.all(names.map(n => loadImage(o, n, store)));
   await Promise.all(PEEK_FILES.map(async n => { try { await loadImage(o, n, store); } catch { await loadImage('default', n, store); } }));
   await Promise.all(MEDIA_FILES.map(async n => { try { await loadImage(o, n, store); } catch {} }));
+  await Promise.all(BLINK_FILES.map(async n => { try { await loadImage(o, n, store); } catch {} }));
+  store.walkNames = walkNames(o);
+  store.walkRef = Math.max(...store.walkNames.map(n => store[n].bbox.h));     // 四帧共用一个缩放基准，避免每帧各自缩放造成忽大忽小
   sets[o] = store; return store;
 }
 async function setOutfit(o, announce) {
-  if (!OUTFIT_NAMES[o]) o = 'default';
+  if (!OUTFIT_NAMES[o]) o = 'hiperrealista';
   imgs = await loadOutfit(o); outfit = o; render();
   if (announce) { setPose(imgs.cheer ? 'cheer' : 'talk', 2500); hearts(2); say('Listo, me puse ' + OUTFIT_NAMES[o] + '. ¿Qué tal me queda?', 5000); }
 }
@@ -106,7 +118,8 @@ function peekVariant() {
 }
 function curImg() {
   if (dock) return imgs[(dock === 'bottom' ? 'peek_b_' : dock === 'top' ? 'peek_t_' : 'peek_s_') + peekVariant()];
-  if (pose === 'walk') return imgs[WALK_FILES[walkFrame % 4]];
+  if (pose === 'walk') return imgs[imgs.walkNames[walkFrame % imgs.walkNames.length]];
+  if (blinking && imgs[pose + '_blink']) return imgs[pose + '_blink'];
   return imgs[pose] || imgs.idle;
 }
 let dragDir = 1;           // 拖动时的水平方向：1 向右，-1 向左（被拎起的姿势按方向镜像）
@@ -115,13 +128,14 @@ const isFlipped = () => (dock ? dock === 'right' : isHeld() ? dragDir < 0 : pose
 function render() {
   const im = curImg(); if (!im) return;
   // 行走图单独按自身身高归一；其余姿势统一按 idle 的身高归一，保持各动作相对大小
-  const ref = pose === 'walk' && !dock ? im.bbox.h : imgs.idle.bbox.h;
+  const ref = pose === 'walk' && !dock && !walkTune().idleScale ? imgs.walkRef : imgs.idle.bbox.h;
   const s = (BASE_H * (cfg?.scale || 1)) / ref * (dock ? PEEK_K : 1);
+  if (sprite.src !== im.url) crossfade(im.url);
   sprite.src = im.url;
   sprite.style.width = im.w * s + 'px'; sprite.style.height = im.h * s + 'px';
   sprite.classList.toggle('flip', !dock && ((pose === 'walk' && facing < 0) || (isHeld() && dragDir < 0)));
-  sprite.classList.toggle('bob', !dock && pose === 'walk');
-  sprite.classList.toggle('breath', !dock && pose === 'idle');
+  sprite.classList.toggle('bob', !dock && pose === 'walk' && !walkTune().bob);
+  sprite.classList.toggle('breath', !dock && pose === 'idle' && !livelyOn());     // 开了「活泼动画」时由 lifeStep 负责呼吸
   sprite.classList.toggle('dock-b', dock === 'bottom');
   sprite.classList.toggle('dock-t', dock === 'top');
   sprite.classList.toggle('dock-l', dock === 'left');
@@ -253,7 +267,8 @@ function hitSprite(cx, cy) {
   const px = Math.min(im.w - 1, Math.floor(lx * im.w)), py = Math.min(im.h - 1, Math.floor(ly * im.h));
   if (!im.mask[py * im.w + px]) return null;
   const rel = (py - im.bbox.t) / im.bbox.h;
-  return { head: rel < 0.4 };
+  const headFrac = outfit === 'realista' || outfit === 'hiperrealista' ? (dock ? 0.7 : 0.2) : 0.4;   // 写实比例的头只占身高的约 1/5；趴边特写大部分是头
+  return { head: rel < headFrac };
 }
 function isUi(cx, cy) { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('.ui')); }
 function updateIgnore(cx, cy) {
@@ -598,6 +613,85 @@ let fallV = 0;
 function groundY() { return work.y + work.height - WIN_H; }
 function startFall() { fallV = 0; }
 
+// ---------- 活泼动画：呼吸、眨眼、视线跟随、轻摆、姿势淡入淡出 ----------
+const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const livelyOn = () => !!cfg && cfg.lively !== false && !reduceMotion.matches;
+const LOOK_POSES = ['idle', 'talk', 'happy', 'shy', 'comfort', 'work_wait', 'work_think'];
+const CALM_POSES = ['sleep', 'lie', 'work_sleep', 'sit', 'hug', 'drink', 'watch_video', 'work_type', 'work_read', 'work_error'];
+let blinking = false, blinkSwap = false, nextBlink = now() + rand(2500, 6000), blinkEnd = 0, blinkAgain = false;
+let look = 0, lookTarget = 0, cursorBusy = false, lastCursorAt = 0, lastLifeAt = 0, lifeOn = false;
+function crossfade(oldUrl) {
+  // 换姿势时让旧图在上层淡出；走路帧、眨眼、关掉动画时直接切换
+  if (!livelyOn() || !sprite.src || blinkSwap || dock || (pose === 'walk' && ghost.dataset.walk === '1')) { ghost.dataset.walk = pose === 'walk' ? '1' : ''; return; }
+  ghost.dataset.walk = pose === 'walk' ? '1' : '';
+  ghost.classList.remove('fading'); ghost.style.opacity = '1';
+  ghost.className = sprite.className; ghost.style.cssText = sprite.style.cssText; ghost.style.opacity = '1';
+  ghost.src = sprite.src;
+  void ghost.offsetWidth;                                   // 先让浏览器落定起始状态，再开始过渡
+  ghost.classList.add('fading'); ghost.style.opacity = '0';
+  clearTimeout(crossfade.t); crossfade.t = setTimeout(() => { ghost.classList.remove('fading'); ghost.removeAttribute('src'); }, 260);
+}
+function setBlink(on) { if (blinking === on) return; blinking = on; blinkSwap = true; render(); blinkSwap = false; }
+function pollCursor(t) {
+  if (cursorBusy || t - lastCursorAt < 120) return;          // 约 8 次/秒，足够平滑又不占 CPU
+  cursorBusy = true; lastCursorAt = t;
+  window.pet.cursor().then((c) => {
+    const r = sprite.getBoundingClientRect(); if (!r.width) return;
+    const hx = winX + r.left + r.width / 2, hy = winY + spriteTop() + r.height * 0.12;    // 大约是头的位置
+    const dx = c.x - hx, dy = c.y - hy, far = Math.hypot(dx, dy) > 1400;
+    lookTarget = far ? 0 : Math.max(-1, Math.min(1, dx / 520));
+  }).catch(() => {}).finally(() => { cursorBusy = false; });
+}
+function lifeStep(t, dt) {
+  const active = livelyOn() && !document.hidden && !dragging && !dock && !danced && !glide && pose !== 'walk' && !isHeld();
+  if (!active) {
+    if (blinking) setBlink(false);
+    if (lifeOn) { lifeOn = false; look = 0; if (!dragging && !danced) { sprite.style.transform = ''; sprite.style.transformOrigin = ''; } }
+    return;
+  }
+  // 眨眼：随机间隔，偶尔连眨两下；只有当前姿势有闭眼帧时才会看得到
+  if (!sleeping && imgs[pose + '_blink']) {
+    if (!blinking && t > nextBlink) { setBlink(true); blinkEnd = t + rand(90, 140); }
+    else if (blinking && t > blinkEnd) {
+      setBlink(false);
+      if (!blinkAgain && Math.random() < 0.2) { blinkAgain = true; nextBlink = t + 160; }
+      else { blinkAgain = false; nextBlink = t + rand(2500, 6500); }
+    }
+  } else if (blinking) setBlink(false);
+  // 视线 / 身体朝鼠标方向微微倾
+  const canLook = LOOK_POSES.includes(pose) && !sleeping && !agentPose;
+  if (canLook) pollCursor(t); else lookTarget = 0;
+  look += (lookTarget - look) * (1 - Math.exp(-dt / 260));
+  if (t - lastLifeAt < 33) return;                          // 变换约 30fps 更新一次
+  lastLifeAt = t; lifeOn = true;
+  const calm = sleeping || CALM_POSES.includes(pose);
+  const period = sleeping || pose === 'sleep' || pose === 'lie' ? 5200 : 3600;
+  const b = Math.sin(t / period * Math.PI * 2);
+  const depth = sleeping ? 0.016 : 0.011;
+  const sway = calm ? 0.25 * Math.sin(t / 8100 * Math.PI * 2) : 0.55 * Math.sin(t / 7300 * Math.PI * 2) + 0.2 * Math.sin(t / 2900 * Math.PI * 2);
+  const sc = cfg.scale || 1;
+  sprite.style.transformOrigin = '50% 100%';
+  sprite.style.transform = `translateX(calc(-50% + ${(look * 2.5 * sc).toFixed(2)}px)) rotate(${(sway + look * 1.4).toFixed(3)}deg) scale(${(1 - b * depth * 0.35).toFixed(4)}, ${(1 + b * depth).toFixed(4)})`;
+}
+
+let walkBobOn = false;
+function walkBobStep() {
+  // 走路时身体随步子起伏：两脚着地的帧（1、3）最低，换脚经过的帧（2、4）最高，帧与帧之间连续过渡
+  const wt = walkTune();
+  if (walking && pose === 'walk' && !dragging && !dock && wt.bob && !reduceMotion.matches) {
+    const f = walkFrame + walkAnimT / wt.frameMs;
+    // 4 帧：着地帧(0,2)最低；8 帧：下沉帧(1,5)最低、高点帧(3,7)最高
+    const wave = imgs.walkNames.length === 8 ? (1 - Math.cos(Math.PI * (f - 1) / 2)) / 2 : (1 - Math.cos(Math.PI * f)) / 2;
+    const up = wt.bob * BASE_H * (cfg.scale || 1) * wave;
+    sprite.style.transformOrigin = '50% 100%';
+    sprite.style.transform = `translateX(-50%) translateY(${(-up).toFixed(2)}px) scaleX(${facing < 0 ? -1 : 1})`;
+    walkBobOn = true;
+  } else if (walkBobOn) {
+    walkBobOn = false;
+    if (!dragging && !danced && !lifeOn) { sprite.style.transform = ''; sprite.style.transformOrigin = ''; }
+  }
+}
+
 // ---------- 主循环 ----------
 let lastT = now(), walkAnimT = 0;
 let tilt = 0, tiltTarget = 0, tiltOn = false;
@@ -619,15 +713,17 @@ function loop() {
   }
   // 行走
   if (walking && !dragging) {
-    const speed = 0.12 * (cfg.scale || 1) * dt; const dx = walking.targetX - winX;
+    const wt = walkTune(); const speed = wt.speed * (cfg.scale || 1) * dt; const dx = walking.targetX - winX;
     facing = dx >= 0 ? 1 : -1;
     if (Math.abs(dx) <= speed) { winX = walking.targetX; walking = null; setPose('idle'); nextDecision = t + rand(5000, 14000); }
     else { winX += Math.sign(dx) * speed; }
     window.pet.setPos(winX, winY);
-    walkAnimT += dt; if (walkAnimT > 150) { walkAnimT = 0; walkFrame++; pose = 'walk'; render(); }
+    walkAnimT += dt; if (walkAnimT > wt.frameMs) { walkAnimT = Math.min(walkAnimT - wt.frameMs, wt.frameMs); walkFrame++; pose = 'walk'; render(); }
   }
   if (mediaPose || pose === 'listen_music' || pose === 'watch_video') syncMediaPose();
   danceStep(t, dt);
+  lifeStep(t, dt);
+  walkBobStep();
   // 自主行为
   if (dock && dockAuto && t > dockUntil && !chatOpen && !down) undock(false);
   const free = !agentPose && !dock && !dragging && !down && !chatOpen && !walking && !tempPose && !sleeping && pose === 'idle';
@@ -812,6 +908,7 @@ function updProgress(st) {
     setTimeout(() => { if (card.isConnected) card.remove(); }, 300000);
   }
 }
+window.pet.on('win:height', (h) => { setWinH(h); window.pet.info().then((i) => { winX = i.bounds.x; winY = i.bounds.y; work = i.work; }).catch(() => {}); });
 onEvt('config:changed', (c) => { const keep = cfg ? cfg.state : null; cfg = c; if (keep) cfg.state = { ...c.state, mood: keep.mood, energy: keep.energy }; render(); });
 onEvt('state:changed', (st) => { if (!cfg) return; cfg.state = { ...st, mood: cfg.state.mood, energy: cfg.state.energy }; });
 
@@ -820,6 +917,7 @@ onEvt('state:changed', (st) => { if (!cfg) return; cfg.state = { ...st, mood: cf
   cfg = await window.pet.getConfig();
   await setOutfit(cfg.outfit || 'default', false);
   const info = await window.pet.info(); winX = info.bounds.x; winY = info.bounds.y; work = info.work;
+  setWinH(info.winH);
   readyResolve();                                  // 素材与位置都就绪，放行排队中的事件
   window.pet.getAgent().then((a) => { if (a && a.state && a.state !== 'idle') onAgent(a); }).catch(() => {});
   window.pet.getMedia().then((m) => { if (m && m.kind) applyMedia(m.kind, false); }).catch(() => {});

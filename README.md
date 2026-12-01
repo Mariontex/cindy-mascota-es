@@ -1,6 +1,6 @@
 # Cindy Mascota (versión en español)
 
-Mascota de escritorio chibi para **Windows** que acompaña a la IA mientras trabaja. Hace mimos, cambia de ropa, avisa cuando termina una tarea, muestra el uso y el presupuesto de tokens, resume tu proyecto y se sincroniza con [Cindy](https://github.com/makecindy/cindy).
+Mascota de escritorio para **Windows** (estilo hiperrealista, semirrealista o chibi) que acompaña a la IA mientras trabaja. Hace mimos, cambia de ropa, avisa cuando termina una tarea, muestra el uso y el presupuesto de tokens, resume tu proyecto y se sincroniza con [Cindy](https://github.com/makecindy/cindy).
 
 > **Crédito:** es una traducción al español (rioplatense) de **[Cindy Desk Pet](https://github.com/byl132/cindy-pet)**, creada por **byl132** y publicada con licencia MIT. Todo el mérito del diseño y del código es del proyecto original; acá solo se tradujo y se adaptó para quienes hablan español. El README original en chino está en [README.zh-CN.md](README.zh-CN.md).
 
@@ -11,9 +11,19 @@ Las descargas están en [Releases](../../releases/latest):
 | Archivo | Qué es |
 |---|---|
 | `Cindy-Pet-Setup-win-x64.exe` | Instalador de la app de escritorio para Windows (x64) |
-| `mascota-en-tu-escritorio-0.8.3.cindy` | Plugin **«Cindy en tu escritorio»** para Cindy, que conecta la mascota con tus tareas |
+| `SHA256SUMS.txt` | Sumas SHA-256 para verificar las descargas |
+| `mascota-en-tu-escritorio-0.8.4.cindy` | Plugin **«Cindy en tu escritorio»** para Cindy, que conecta la mascota con tus tareas |
 
 El plugin también se envió al marketplace de plugins de Cindy con el nombre **«Cindy en tu escritorio»** y está esperando revisión.
+
+## Novedades de la 0.8.4
+
+- **Cindy hiperrealista (nuevo estilo predeterminado):** un estilo de muñeca realista en 3D con la misma Cindy de siempre: bob con puntas azul violeta, corona con rosas, vestido gótico negro y carmesí, y el gatito de peluche en el hombro.
+- **Semirrealista:** el estilo intermedio sigue disponible en «Cambiar ropa», junto a la lolita gótica chibi y los demás trajes.
+- **Animación viva:** respira, parpadea, se inclina hacia el mouse, se balancea un poco y pasa de una pose a otra con un fundido suave. Se puede apagar desde el menú con «Animación viva» y respeta la opción de Windows de reducir el movimiento.
+- **Caminata de 8 cuadros:** pasos más fluidos y alineados, con un leve vaivén sincronizado y sin que los pies se deslicen.
+- **Pantallas chicas:** en monitores de menos de 800 px de alto ya no se le cortan los pies; la ventana se ajusta sola.
+- **Plugin 0.8.4:** acepta los nuevos estilos y ya no ofrece descargar ni instalar otras aplicaciones; solo se conecta con la app de escritorio si ya está abierta.
 
 ## Instalación
 

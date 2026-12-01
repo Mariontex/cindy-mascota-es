@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('pet', {
   patchState: (p) => ipcRenderer.invoke('state:patch', p),
   chat: (messages) => ipcRenderer.invoke('chat:send', { messages }),
   info: () => ipcRenderer.invoke('win:info'),
+  cursor: () => ipcRenderer.invoke('cursor:get'),
   setPos: (x, y) => ipcRenderer.send('win:pos', x, y),
   dragStart: (t) => ipcRenderer.send('drag:start', t),
   dragEnd: () => ipcRenderer.invoke('drag:end'),

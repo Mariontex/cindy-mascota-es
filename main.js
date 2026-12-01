@@ -22,8 +22,10 @@ const DEFAULT_ROLES = [
     'Sos una mascota de escritorio con muchísimas pilas que vive en el escritorio del usuario; hablás con mucha onda, usás muchas interjecciones y sos genial para dar ánimo, sacarle una sonrisa al usuario y acompañarlo hasta terminar sus tareas.' }
 ];
 const OUTFITS = [
-  { id: 'default', name: 'Suéter (predeterminado)' }, { id: 'hoodie', name: 'Buzo con orejitas de gato' },
-  { id: 'gothic', name: 'Lolita gótica' }, { id: 'pajama', name: 'Pijama de estrellas' }
+  { id: 'hiperrealista', name: 'Lolita gótica hiperrealista (predeterminada)' },
+  { id: 'realista', name: 'Semirrealista' },
+  { id: 'default', name: 'Suéter' }, { id: 'hoodie', name: 'Buzo con orejitas de gato' },
+  { id: 'gothic', name: 'Lolita gótica (chibi)' }, { id: 'pajama', name: 'Pijama de estrellas' }
 ];
 const ACTIONS = [
   { id: 'sit', name: 'Sentarse' }, { id: 'stretch', name: 'Estirarse' }, { id: 'hug', name: 'Abrazar al gato' },
@@ -37,10 +39,10 @@ const DEFAULT_CONFIG = {
   activeRole: 'default', roles: DEFAULT_ROLES, userName: 'vos',
   walk: true, scale: 1, careIntervalMin: 45,
   notifyPort: 47831, notifyToken: '',
-  affection: 0, outfit: 'default',
+  affection: 0, outfit: 'hiperrealista',
   chatBackend: 'api', relayUrl: 'http://127.0.0.1:47832',
   followCindy: false, followProcess: process.platform === 'win32' ? 'Cindy.exe' : (IS_LINUX ? 'cindy' : 'Cindy'),
-  autoPeek: false, gravity: false, dock: null, sharedAt: 0, mediaSense: true, musicDance: true,          // autoPeek 默认关闭：不要让桌宠自己跑去趴边
+  autoPeek: false, gravity: false, dock: null, sharedAt: 0, mediaSense: true, musicDance: true, lively: true,          // autoPeek 默认关闭：不要让桌宠自己跑去趴边
   state: { mood: 70, energy: 80, firstDay: today(), ruaTotal: 0, chatTotal: 0, focusDone: 0, moodLog: [] },
   reminders: [],
   autoUpdateCheck: true, updateSkip: ''            // 自动检查更新；updateSkip：用户点了“本次跳过”的版本号
@@ -289,11 +291,24 @@ function pushShared() {
   }, 300);
 }
 
-const WIN_W = 440, WIN_H = 800;
+const WIN_W = 440, WIN_H_MAX = 800;
+let WIN_H = WIN_H_MAX;
+// Windows 上窗口不能比屏幕高（enableLargerThanScreen 只对 macOS 有效）：屏幕矮于 800 时窗口会被压扁，桌宠的脚就被裁掉。
+// 所以窗口高度取「800」和「最矮显示器工作区高度」中较小的那个，显示器变化时重新计算。
+const fitWinH = () => Math.min(WIN_H_MAX, ...screen.getAllDisplays().map(d => d.workArea.height));
 const preload = path.join(__dirname, 'preload.js');
+
+function refitWindow() {
+  const h = fitWinH(); if (!win || win.isDestroyed() || h === WIN_H) return;
+  const b = win.getBounds(); WIN_H = h;
+  win.setBounds({ x: b.x, y: b.y + b.height - h, width: WIN_W, height: h });       // 保持底边不动
+  win.webContents.send('win:height', h);
+}
 
 function createWindow() {
   const wa = screen.getPrimaryDisplay().workArea;
+  WIN_H = fitWinH();
+  ['display-added', 'display-removed', 'display-metrics-changed'].forEach(ev => screen.on(ev, () => setTimeout(refitWindow, 300)));
   win = new BrowserWindow({
     width: WIN_W, height: WIN_H,
     x: wa.x + wa.width - WIN_W - 40, y: wa.y + wa.height - WIN_H,
@@ -449,7 +464,8 @@ ipcMain.handle('chat:send', async (_e, { messages }) => {
 });
 
 // ---------- 窗口控制 ----------
-ipcMain.handle('win:info', () => ({ bounds: win.getBounds(), work: screen.getDisplayMatching(win.getBounds()).workArea }));
+ipcMain.handle('cursor:get', () => screen.getCursorScreenPoint());                                  // 视线跟随鼠标用（渲染进程低频轮询）
+ipcMain.handle('win:info', () => ({ bounds: win.getBounds(), work: screen.getDisplayMatching(win.getBounds()).workArea, winH: WIN_H }));
 ipcMain.on('win:pos', (_e, x, y) => { if (win && !win.isDestroyed()) win.setBounds({ x: Math.round(x), y: Math.round(y), width: WIN_W, height: WIN_H }); });
 // ---- 拖拽：由主进程直接读取光标位置来移动窗口，避免鼠标事件经进程间消息导致的滞后 ----
 let dragTimer = 0;
@@ -503,6 +519,7 @@ function buildMenu() {
       click: (i) => { cfg.followCindy = i.checked; saveConfig(); applyFollow(); broadcast('config:changed', cfg); } },
     { label: 'Detectar música / video (escucha cuando suena música, mira cuando hay video)', type: 'checkbox', checked: cfg.mediaSense !== false, click: (i) => { cfg.mediaSense = i.checked; saveConfig(); applyMediaSense(); } },
     { label: 'Moverse al ritmo de la música (lee el volumen del sistema, no graba)', type: 'checkbox', checked: cfg.musicDance !== false, click: (i) => { cfg.musicDance = i.checked; saveConfig(); controlLoopback(); } },
+    { label: 'Animación viva (respira, parpadea y te sigue con la mirada)', type: 'checkbox', checked: cfg.lively !== false, click: (i) => { cfg.lively = i.checked; saveConfig(); broadcast('config:changed', cfg); } },
     uiBridgeMenuItem(),
     { label: 'Iniciar con el sistema', type: 'checkbox', checked: autoStartOn(), click: (i) => setAutoStart(i.checked) },
     { label: 'Configuración…', click: openSettings },
@@ -758,7 +775,7 @@ function startServer() {
         'POST /event': '{type: task_done|task_failed, title, source}',
         'POST /action': '{name: sit|stretch|hug|lie|cheer|drink|music|video}',
         'POST /media': '{kind: music|video|none} Avisa a mano que se está escuchando música / viendo un video (para otros reproductores o pruebas; si la detección automática está activa, el próximo cambio lo pisa)',
-        'POST /outfit': '{id: default|hoodie|gothic|pajama}',
+        'POST /outfit': '{id: hiperrealista|realista|default|hoodie|gothic|pajama}',
         'POST /dock': '{side: top|bottom|left|right|none}',
         'POST /ask': '{items:[{ref,companionId,who,kind,questions|body,allowHere}]} Globos de preguntas / confirmaciones de los compañeros (desde el plugin de Cindy)',
         'POST /show · /hide': 'Mostrar / ocultar la mascota',

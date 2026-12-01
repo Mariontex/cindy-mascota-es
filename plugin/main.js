@@ -8,7 +8,7 @@ const inflight = new Set();
 const done = new Map();            // reqId -> 结果（重发时直接回放，页面按 reqId 重发直到收到回执）
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MOODS = ['talk', 'happy', 'shy', 'comfort', 'cheer'];
-const OUTFITS = ['default', 'hoodie', 'gothic', 'pajama'];
+const OUTFITS = ['hiperrealista', 'realista', 'default', 'hoodie', 'gothic', 'pajama'];
 const ACTIONS = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink', 'music', 'video'];
 
 function remember(reqId, result) {
@@ -298,7 +298,7 @@ cindy.onHostMessage(async function (msg) {
       return ok(msg, res);
     }
     if (msg.tool === 'pet_outfit') {
-      if (!OUTFITS.includes(a.outfit)) return fail(msg, 'BAD_OUTFIT', 'outfit tiene que ser default / hoodie / gothic / pajama.');
+      if (!OUTFITS.includes(a.outfit)) return fail(msg, 'BAD_OUTFIT', 'outfit tiene que ser hiperrealista / realista / default / hoodie / gothic / pajama.');
       bc.postMessage({ type: 'outfit', outfit: a.outfit });
       const d = await desktop('/outfit', { id: a.outfit });
       return ok(msg, { view: true, desktop: !!d.ok });

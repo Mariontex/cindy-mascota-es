@@ -1,7 +1,7 @@
 {
   "name": "cindy-desktop-pet",
-  "version": "0.8.3",
-  "description": "Mascota de escritorio chibi para Windows / macOS: trabaja a la par de las tareas de IA, resumen de uso y de proyecto, panel de ánimo, se asoma por los cuatro bordes, chat con varios modelos, sincronización en ambos sentidos con Cindy (configuración y acciones) e integración MCP",
+  "version": "0.8.4",
+  "description": "Mascota de escritorio (estilo realista o chibi) para Windows / macOS: trabaja a la par de las tareas de IA, resumen de uso y de proyecto, panel de ánimo, se asoma por los cuatro bordes, chat con varios modelos, sincronización en ambos sentidos con Cindy (configuración y acciones) e integración MCP",
   "author": "Cindy Desk Pet",
   "desktopName": "cindy-desktop-pet.desktop",
   "main": "main.js",

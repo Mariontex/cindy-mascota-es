@@ -6,7 +6,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const now = () => performance.now();
 
-const OUTFITS = [['default', 'Suéter'], ['hoodie', 'Buzo gatuno'], ['gothic', 'Lolita'], ['pajama', 'Pijama']];
+const OUTFITS = [['hiperrealista', 'Hiperrealista'], ['realista', 'Semirrealista'], ['default', 'Suéter'], ['hoodie', 'Buzo gatuno'], ['gothic', 'Lolita'], ['pajama', 'Pijama']];
 const ACTIONS = [['sit', 'Sentarse'], ['stretch', 'Estirarse'], ['hug', 'Abrazar al gato'], ['lie', 'Echarse'], ['cheer', 'Festejar'], ['drink', 'Tomar algo'], ['music', 'Música'], ['video', 'Video']];
 const ACTION_ALIAS = { music: 'listen_music', video: 'watch_video' };   // 对外名字 -> 素材名
 const ACTION_INFO = {
@@ -89,10 +89,12 @@ async function loadOne(o, name, store) {
   for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { mask[y * c.width + x] = 1; if (y < top) top = y; if (y > bot) bot = y; }
   store[name] = { src: img.src, w: c.width, h: c.height, mask, t: top, bh: bot - top + 1 };
 }
+const OUTFIT_ASSETS = { hiperrealista: 'gothic', realista: 'gothic' };
 async function loadOutfit(o) {
   if (sets[o]) return sets[o];
   const store = {};
-  await Promise.all([...POSES, ...WALK, ...WORK, ...ACTIONS.map((a) => ACTION_ALIAS[a[0]] || a[0])].map((n) => loadOne(o, n, store).catch(() => {})));
+  const src = OUTFIT_ASSETS[o] || o;                     // el panel no trae las imágenes realistas: usa las de la lolita chibi
+  await Promise.all([...POSES, ...WALK, ...WORK, ...ACTIONS.map((a) => ACTION_ALIAS[a[0]] || a[0])].map((n) => loadOne(src, n, store).catch(() => {})));
   return (sets[o] = store);
 }
 
@@ -386,12 +388,10 @@ async function pingDesktop() {
   }
   if (on && S.sync && r.desktop) applyMedia(r.desktop.media, r.desktop.bpm);          // 页面刚打开 / 错过推送时，也能追上桌面版正在听什么
   offlineN = on ? 0 : offlineN + 1;
-  { const p = (navigator.userAgent || '') + ' ' + (navigator.platform || ''); const me = /Mac/i.test(p) ? 'mac' : /Linux|X11/i.test(p) && !/Android/i.test(p) ? 'linux' : 'win'; document.querySelectorAll('#dl a').forEach((e) => e.classList.toggle('me', e.dataset.os === me)); }       // 突出当前系统对应的下载按钮
-  $('#dl').classList.toggle('hidden', on || offlineN < 2);                        // 连续两次没连上桌面版才提示；提示只给链接，不自动下载
   dot.className = 'dot ' + (on ? 'on' : 'off'); dot.title = on ? 'App de escritorio conectada' : 'No se detecta la app de escritorio';
   $('#hint').textContent = on
     ? 'App de escritorio conectada. Para que charle con el modelo de Cindy: en la app de escritorio, clic derecho → Configuración → Origen de la charla → «Modelo de Cindy» (dejá esta página abierta).'
-    : 'No se detecta la mascota de escritorio. Cuando la instales y la abras, acá se prende un punto verde; en la app de escritorio, clic derecho → marcá «Seguir a Cindy» para que aparezca sola junto con Cindy.';
+    : 'No se detecta la mascota de escritorio. Si ya la tenés, abrila y acá se prende un punto verde; en la app de escritorio, clic derecho → marcá «Seguir a Cindy» para que aparezca sola junto con Cindy. Todo lo de esta página funciona igual sin ella.';
 }
 
 // ---------- 工作台：状态 / 用量与预算 / 项目 / 任务 ----------
